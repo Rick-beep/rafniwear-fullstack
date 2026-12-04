@@ -7,9 +7,10 @@ const cors = require("cors");
 const database = require("./src/config/database")
 const authControllers = require("./src/controllers/authController")
 const verifyToken = require("./src/middlewares/verifyToken")
-const pengguna = require("./src/models/pengguna")
 const authRoutes = require("./src/routers/authRoutes")
 
+const pengguna = require("./src/models/pengguna")
+const admin = require("./src/models/admin")
 
 const path = require("path");
 
@@ -32,6 +33,9 @@ app.use(session({
   },
 }));
 
+app.get("/api/health", (req, res) => {
+  res.json({ ok: true });
+});
 
 app.use(cors({
   origin: "http://localhost:5173",
@@ -40,21 +44,20 @@ app.use(cors({
 
 app.use(express.json());
 
-app.get("/api/health", (req, res) => {
-  res.json({ ok: true });
-});
-
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`API jalan di localhost:${PORT}`);
 });
 
+app.use("/pengguna", pengguna)
+app.use("/admin", admin)
+
 app.use("/database", database)
 app.use("/authControllers", authControllers)
 app.use("/verifyToken", verifyToken)
-app.use("/pengguna", pengguna)
 app.use("/authRoutes", authRoutes)
 
 // app.get("/", (req, res) => {
