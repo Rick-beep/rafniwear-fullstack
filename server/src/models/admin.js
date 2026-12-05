@@ -45,4 +45,39 @@ router.post("/api/produk", (req, res) => {
     res.status(201).json(produk)
 });
 
+// update produk
+router.put("/api/produk/:id", (req, res) => {
+    const id = Number(req.params.id);
+    const index = produks.findIndex((p) => p.id === id);
+    
+    if (index === -1) {
+        res.status(404).json({messagge: "Produk tidak di temukan"})
+    }
+
+    produks[index] = {
+        ...produks[index],
+        ...req.body,
+        id,
+    };
+
+    res.json(produks[index]);
+});
+
+
+// hapus produk
+router.delete("/api/produk/:id", (req, res) => {
+    const id = Number(req.params.id);
+    const index = produks.findIndex((p) => p.id === id);
+
+    if(index === -1) {
+        res.status(404).json({messagge: "Produk yang mau di hapus tidak di temukan"})
+    }
+
+    const dihapus = produks.splice(index, 1) [0];
+
+    res.json({
+        messagge: "Produk telah dihapus",
+        produk: dihapus,
+    })
+})
 module.exports = router;
