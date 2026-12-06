@@ -1,23 +1,16 @@
 require("dotenv").config();
-
-const express = require("express");
-const session = require("express-session");
 const cors = require("cors");
 
-const database = require("./src/config/database")
-const authControllers = require("./src/controllers/authController")
-const verifyToken = require("./src/middlewares/verifyToken")
-const authRoutes = require("./src/routers/authRoutes")
-
-const pengguna = require("./src/models/pengguna")
-const admin = require("./src/models/admin")
-
 const path = require("path");
-
+const express = require("express");
 const app = express();
 
+const session = require("express-session");
+
+const authRoutes = require("./src/routers/authRoutes")
+
 if (!process.env.SESSION_SECRET) {
-  throw new Error("ESSION_SECRET belum diisi di .env");
+  throw new Error("SESSION_SECRET belum diisi di .env");
 }
 
 app.use(session({
@@ -46,19 +39,16 @@ app.use(express.json());
 
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
+app.use("/api/auth", authRoutes)
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`API jalan di localhost:${PORT}`);
 });
 
-app.use("/pengguna", pengguna)
-app.use("/admin", admin)
-
-app.use("/database", database)
-app.use("/authControllers", authControllers)
-app.use("/verifyToken", verifyToken)
-app.use("/authRoutes", authRoutes)
+app.use((req, res) => {
+  res.status(404).json({message: "Endpoint tra di temukan"})
+})
 
 // app.get("/", (req, res) => {
 //     res.sendFile("index.html", {
