@@ -1,17 +1,20 @@
 require("dotenv").config();
-const cors = require("cors");
-
 const path = require("path");
 const express = require("express");
 const app = express();
-
+const cors = require("cors");
 const session = require("express-session");
-
 const authRoutes = require("./src/routers/authRoutes")
 
-if (!process.env.SESSION_SECRET) {
-  throw new Error("SESSION_SECRET belum diisi di .env");
+if (!process.env.SESSION_SECRET || !process.env.JWT_SECRET) {
+  throw new Error("SESSION_SECRET atau JWT_SECRET belum diisi di .env");
 }
+app.use(cors({
+  origin: "http://localhost:5173",
+  credentials: true,
+}));
+
+app.use(express.json());
 
 app.use(session({
   name: "rafnwear.sid",
@@ -26,29 +29,22 @@ app.use(session({
   },
 }));
 
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+
 app.get("/api/health", (req, res) => {
   res.json({ ok: true });
 });
 
-app.use(cors({
-  origin: "http://localhost:5173",
-  credentials: true,
-}));
-
-app.use(express.json());
-
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
-
 app.use("/api/auth", authRoutes)
+
+app.use((req, res) => {
+  res.status(404).json({message: "Endpoint tra di temukan"})
+})
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`API jalan di localhost:${PORT}`);
 });
-
-app.use((req, res) => {
-  res.status(404).json({message: "Endpoint tra di temukan"})
-})
 
 // app.get("/", (req, res) => {
 //     res.sendFile("index.html", {
