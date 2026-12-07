@@ -1,10 +1,15 @@
-const express = require("express")
-const router = express.Router()
+module.exports.signup_get = (req, res) => {
+    res.json({message: "signupGet"})
+};
 
+module.exports.login_get = (req, res) => {
+    res.json({message: "loginGEt"})
+};
 
-router.get("/", (req, res) => {
-    res.json({status_authController: "ok"})
-})
+module.exports.signup_post = (req, res) => {
+    res.json({message: "signupPost"})
+};
 
-
-module.exports = router;
+module.exports.login_post = (req, res) => {
+    res.json({message: "loginPost"})
+};
