@@ -5,31 +5,104 @@ const { UniqueConstraintError, ValidationError } = require('sequelize');
 
 const SESSION_COOKIE = "rafniwear.sid";
 
-//Untuk register post
-// TODO:
-//   1. normalisasi email
-//   2. JWT
-//   3. 
-exports.register_post = async (req, res) => {
-    try{
-        const { nama_pengguna, email, password} = req.body;
-        if(!nama_pengguna || !email || !password){
-            return res.status(400).json({message: "Nama, Email dan Password wajib di isi"});
-        }
+//normalisasi email
+function normalizeEmail(rawEmail){
+    if(!rawEmail || typeof rawEmail !== "string") return "";
 
+    const trimmed = rawEmail.trim().normalize("NFC")
+    const lowered = trimmed.toLowerCase()
+    return lowered;
+}
+
+//check ketahanan password
+function checkKetahananPassword(password){
+    //false = gagal
+    //true = berhasil
+    if(password.length < 6){
+        return false
+    }
+    if (!/[a-z]/.test(password)){
+        return false
+    }
+
+    if (!/[A-Z]/.test(password)){
+        return false
+    }
+
+    if (!/[0-9]/.test(password)){
+        return false
+    }
+
+    if (!/[^a-zA-Z0-9]/.test(password)){
+        return false
+    }
+    
+    return true
+}
+//check jika kredentials berupa string
+function validasiKridentials(nama_pengguna, email, password){
+    //false = gagal (tidak berupa string)
+    //true = berhasil (berupa string)
+    
+    if (typeof nama_pengguna !== "string" || typeof email !== "string"  || typeof password !== "string"){
+        return "Nama, email dan password harus bersifat string"
+    };
+
+    const namaBersih = nama_pengguna.trim()
+    const emailBersih = email.trim()
+
+    if(!emailBersih) return "Email tidak boleh kosong"
+    if(!namaBersih) return "Nama tidak boleh kosong"
+    if(emailBersih.length > 254) return "Email terlalu panjang, maks 254 karakter";
+    if(!(emailBersih.includes("@"))) return "Format email tidak valid";
+    if(!(emailBersih.includes("."))) return "Format email tidak valid";
+
+    return null
+}
+
+module.exports.register_post = async (req, res) => {
+    try{
+        const { nama_pengguna, email, password} = req.body || {};
+        
+        if (!nama_pengguna || !email || !password){
+            return res.status(400).json({message: "Nama, Email dan Password wajib di isi"})
+        }
+        const hasilValidasiKridentials = validasiKridentials(
+            nama_pengguna, email, password);
+        
+        if (hasilValidasiKridentials) {
+            return res.status(400).json({
+                message: hasilValidasiKridentials}
+            )}
+            
+        //normalisasi email
+        const processedEmail = normalizeEmail(email);
+        const processedNama_pengguna = nama_pengguna.trim();
+
+        if(processedNama_pengguna.length > 100){
+            return res.status(400).json({message: "Nama melebihi batas (100 karakter)"})
+        }
+        //check jika password aman
+        if(!checkKetahananPassword(password)){
+            return res.status(400).json({message: "Password kurang aman"})
+        }
+        
+        if (Buffer.byteLength(password, "utf8") > 72){
+            return res.status(400).json({message: "Ukuran byte password melebihi batas"})
+        }
+        //check jika ada email yng sudah terdaftar
         const existingEmail = await Pengguna.findOne({
-            where: { email },
-            attributes: ["id_pengguna"]});
+            where: { email: processedEmail },
+            attributes: ["id_pengguna"]})
 
         if(existingEmail){
             return res.status(409).json({message: "Email sudah terdaftar"})
         }
 
         const hashedPass = await bcrypt.hash(password, 10);
-
         const pengguna = await Pengguna.create({
-            nama_pengguna: nama_pengguna.trim(),
-            email,
+            nama_pengguna: processedNama_pengguna,
+            email: processedEmail,
             password: hashedPass,
             role: "user"
         })
@@ -43,7 +116,6 @@ exports.register_post = async (req, res) => {
                 role: pengguna.role
             }
         });
-    
 
     } catch(err){
         if(err instanceof UniqueConstraintError){
@@ -52,20 +124,26 @@ exports.register_post = async (req, res) => {
         if(err instanceof ValidationError){
             return res.status(400).json({message: err.errors[0]?.message || "data tidak valid"});
         }
-        res.status(500).json({message: "gagal register"});
+
+        console.error("register post error:", err)
+        return res.status(500).json({message: "gagal register"});
     }
 };
 
-
 //login post, kerangka. belum selesai
-exports.login_post = async (req, res) => {
+module.exports.login_post = async (req, res) => {
     try{
-        const { nama_pengguna, email, password} = req.body;
+        const {email, password} = req.body || {};
         const passHashed = await bcrypt.hash(password, 10);
         res.status(201).json({message: "user berhasil login"})
     
 
     } catch(err){
+        console.error("login post error:", err)
         res.status(500).json({message: "gagal login"})
     }
 };
+
+
+// TODO:
+//   1. LOGIN POST
