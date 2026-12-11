@@ -40,7 +40,7 @@ function checkKetahananPassword(password){
     return true
 }
 //check jika kredentials berupa string
-function validasiKridentials(nama_pengguna, email, password){
+function validasiKridentialsRegister(nama_pengguna, email, password){
     //false = gagal (tidak berupa string)
     //true = berhasil (berupa string)
     
@@ -60,6 +60,38 @@ function validasiKridentials(nama_pengguna, email, password){
     return null
 }
 
+function validasiKridentialsLogin(email, password){
+    if (typeof email !== "string"  || typeof password !== "string"){
+        return "Email dan password harus bersifat string"
+    };
+    const emailBersih = email.trim()
+
+    if(!emailBersih) return "Email tidak boleh kosong"
+    if(emailBersih.length > 254) return "Email terlalu panjang, maks 254 karakter";
+    if(!(emailBersih.includes("@"))) return "Format email tidak valid";
+    if(!(emailBersih.includes("."))) return "Format email tidak valid";
+    return null
+}
+
+async function mencariPenggunaMenggunakanEmail(targetEmail){
+    const pengguna = await Pengguna.findOne({
+        where: {email: targetEmail}
+    })
+
+    return pengguna
+}
+
+async function bandingkanPassword(password, hashedPass) {
+    const isMatch = await bcrypt.compare(password, hashedPass);
+
+    if(isMatch){
+        console.log("Password benar")
+    }else(
+        console.log("Password salah")
+    )
+    return isMatch
+}
+
 module.exports.register_post = async (req, res) => {
     try{
         const { nama_pengguna, email, password} = req.body || {};
@@ -67,7 +99,7 @@ module.exports.register_post = async (req, res) => {
         if (!nama_pengguna || !email || !password){
             return res.status(400).json({message: "Nama, Email dan Password wajib di isi"})
         }
-        const hasilValidasiKridentials = validasiKridentials(
+        const hasilValidasiKridentials = validasiKridentialsRegister(
             nama_pengguna, email, password);
         
         if (hasilValidasiKridentials) {
@@ -134,9 +166,30 @@ module.exports.register_post = async (req, res) => {
 module.exports.login_post = async (req, res) => {
     try{
         const {email, password} = req.body || {};
-        const passHashed = await bcrypt.hash(password, 10);
-        res.status(201).json({message: "user berhasil login"})
-    
+        if (!email || !password){
+            return res.status(401).json({message: "Email dan Password wajib di isi"})
+        }
+        const hasilValidasiKridentials = validasiKridentialsLogin( email, password);
+
+        if(hasilValidasiKridentials){
+            return res.status(401).json({message: hasilValidasiKridentials})
+        }
+
+        const emailBersih = normalizeEmail(email); 
+        const hasilPencarianPengguna = await mencariPenggunaMenggunakanEmail(emailBersih);
+
+        if(!hasilPencarianPengguna){
+            return res.status(401).json({message: "Password atau email salah"})
+        }
+
+        const hasilBandingkanPassword = await bandingkanPassword(password, hasilPencarianPengguna.password)
+
+        if(!hasilBandingkanPassword){
+            return res.status(401).json({message: "Password atau email salah"})
+        }
+
+
+        res.status(200).json({message: "user berhasil login"})
 
     } catch(err){
         console.error("login post error:", err)
@@ -147,3 +200,5 @@ module.exports.login_post = async (req, res) => {
 
 // TODO:
 //   1. LOGIN POST
+// session.regenerate + req.session.userId
+
