@@ -190,7 +190,6 @@ module.exports.register_post = async (req, res) => {
     }
 };
 
-//login post, kerangka. belum selesai
 module.exports.login_post = async (req, res) => {
     try{
         const {email, password} = req.body || {};
@@ -234,7 +233,18 @@ module.exports.login_post = async (req, res) => {
 };
 
 
+module.exports.logout = (req, res) => {
+    if (!req.session) {
+        return res.status(200).json({ message: "logout berhasil" });
+    }
+    req.session.destroy((err) => {
+        if (err) {
+            console.error("logout error:", err);
+            return res.status(500).json({ message: "gagal logout" });
+        }
+        res.clearCookie(SESSION_COOKIE, { path: "/" });
+        return res.status(200).json({ message: "logout berhasil" });
+    });
+};
 // TODO:
-//   2. memperbagus flow register post dan function yang digunakan
-// session.regenerate + req.session.userId
-
+//   2. me, refreash >> (auth)
