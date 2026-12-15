@@ -1,14 +1,19 @@
 require("dotenv").config();
+
 const path = require("path");
 const express = require("express");
-const app = express();
 const cors = require("cors");
 const session = require("express-session");
-const authRoutes = require("./src/routers/authRoutes")
+const authRoutes = require("./src/routers/authRoutes");
 
-if (!process.env.SESSION_SECRET || !process.env.JWT_SECRET) {
-  throw new Error("SESSION_SECRET atau JWT_SECRET belum diisi di .env");
-}
+["JWT_SECRET", "JWT_EXPIRES", "SESSION_SECRET"].forEach((key) => {
+    if (!process.env[key]) {
+        throw new Error(`Environment variable ${key} belum diisi`);
+    }
+});
+
+const app = express();
+
 app.use(cors({
   origin: "http://localhost:5173",
   credentials: true,
@@ -41,22 +46,15 @@ app.use((req, res) => {
   res.status(404).json({message: "Endpoint tra di temukan"})
 })
 
+app.use((err, req, res, next) => {
+    if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
+        return res.status(400).json({ message: "Body JSON tidak valid" });
+    }
+    console.error(err);
+    res.status(500).json({ message: "terjadi kesalahan pada server" });
+});
+
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`API jalan di localhost:${PORT}`);
 });
-
-// app.get("/", (req, res) => {
-//     res.sendFile("index.html", {
-//         root: path.join(__dirname, "..", "client", "src")})
-// });
-
-// app.get("/about", (req, res) => {
-//     res.sendFile("about.html", {
-//         root: path.join(__dirname, "..", "client", "src", "pages")})
-// });
-
-// app.get("/user", (req, res) => {
-//     res.sendFile("users.html", {
-//         root: path.join(__dirname, "..", "client", "src", "pages")})
-// });
