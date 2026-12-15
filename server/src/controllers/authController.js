@@ -233,6 +233,21 @@ module.exports.login_post = async (req, res) => {
 };
 
 
+module.exports.me = async (req, res) => {
+    try {
+        const pengguna = await Pengguna.findByPk(req.user.id_pengguna, {
+            attributes: { exclude: ["password"] }
+        });
+        if (!pengguna) {
+            return res.status(404).json({ message: "Pengguna tidak ditemukan" });
+        }
+        return res.status(200).json({ pengguna });
+    } catch (err) {
+        console.error("me error:", err);
+        return res.status(500).json({ message: "gagal mengambil data pengguna" });
+    }
+};
+
 module.exports.refresh = async (req, res) => {
     try {
         const userId = req.session && req.session.userId;
@@ -253,6 +268,8 @@ module.exports.refresh = async (req, res) => {
         return res.status(500).json({ message: "gagal memperbarui token" });
     }
 };
+
+
 
 module.exports.logout = (req, res) => {
     if (!req.session) {
