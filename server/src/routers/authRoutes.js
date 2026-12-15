@@ -8,3 +8,5 @@ router.post("/login",    authController.login_post);
 router.get("/me",        verifyToken, authController.me);
 router.post("/refresh",  authController.refresh);   // tanpa verifyToken
 router.post("/logout",   authController.logout);    // tanpa verifyToken
+
+module.exports = router;
