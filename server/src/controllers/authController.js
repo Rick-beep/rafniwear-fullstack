@@ -77,19 +77,47 @@ async function mencariPenggunaMenggunakanEmail(targetEmail){
     const pengguna = await Pengguna.findOne({
         where: {email: targetEmail}
     })
-
+    if(pengguna){
+        console.log("dapat")
+    }
     return pengguna
 }
 
 async function bandingkanPassword(password, hashedPass) {
     const isMatch = await bcrypt.compare(password, hashedPass);
-
-    if(isMatch){
-        console.log("Password benar")
-    }else(
-        console.log("Password salah")
-    )
     return isMatch
+}
+
+function buatToken(pengguna){
+    return jwt.sign(
+        {
+            id_pengguna: pengguna.id_pengguna, 
+            email: pengguna.email, 
+            role: pengguna.role
+        }, 
+        process.env.JWT_SECRET, 
+        {expiresIn: process.env.JWT_EXPIRES || "1h"}
+    )
+};
+
+function dataPenggunaTanpaPassword(pengguna){
+    const {id_pengguna, nama_pengguna, email, role} = pengguna;
+
+    const hasil = ({
+        id_pengguna: id_pengguna,
+        nama_pengguna: nama_pengguna,
+        email: email,
+        role: role
+    });
+
+    return hasil
+}
+
+// buat session baru
+function generateSession(req){
+    return new Promise((resolve, reject) => {
+        req.session.regenerate((err) => (err ? reject(err) : resolve()));
+    });
 }
 
 module.exports.register_post = async (req, res) => {
@@ -167,12 +195,12 @@ module.exports.login_post = async (req, res) => {
     try{
         const {email, password} = req.body || {};
         if (!email || !password){
-            return res.status(401).json({message: "Email dan Password wajib di isi"})
+            return res.status(400).json({message: "Email dan Password wajib di isi"})
         }
         const hasilValidasiKridentials = validasiKridentialsLogin( email, password);
 
         if(hasilValidasiKridentials){
-            return res.status(401).json({message: hasilValidasiKridentials})
+            return res.status(400).json({message: hasilValidasiKridentials})
         }
 
         const emailBersih = normalizeEmail(email); 
@@ -188,17 +216,25 @@ module.exports.login_post = async (req, res) => {
             return res.status(401).json({message: "Password atau email salah"})
         }
 
+        await generateSession(req);
+        req.session.userId = hasilPencarianPengguna.id_pengguna;
+        
 
-        res.status(200).json({message: "user berhasil login"})
+        return res.status(200).json({
+            message: "user berhasil login",
+            token: buatToken(hasilPencarianPengguna),
+            pengguna: dataPenggunaTanpaPassword(hasilPencarianPengguna)
+
+        })
 
     } catch(err){
         console.error("login post error:", err)
-        res.status(500).json({message: "gagal login"})
+        return res.status(500).json({message: "gagal login"})
     }
 };
 
 
 // TODO:
-//   1. LOGIN POST
+//   2. memperbagus flow register post dan function yang digunakan
 // session.regenerate + req.session.userId
 
