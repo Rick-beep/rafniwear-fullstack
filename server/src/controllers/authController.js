@@ -233,6 +233,27 @@ module.exports.login_post = async (req, res) => {
 };
 
 
+module.exports.refresh = async (req, res) => {
+    try {
+        const userId = req.session && req.session.userId;
+        if (!userId) {
+            return res.status(401).json({ message: "Sesi tidak ditemukan, silakan login" });
+        }
+
+        const pengguna = await Pengguna.findByPk(userId, {
+            attributes: { exclude: ["password"] }
+        });
+        if (!pengguna) {
+            return res.status(401).json({ message: "Sesi tidak valid, silakan login" });
+        }
+
+        return res.status(200).json({ token: buatToken(pengguna) });
+    } catch (err) {
+        console.error("refresh error:", err);
+        return res.status(500).json({ message: "gagal memperbarui token" });
+    }
+};
+
 module.exports.logout = (req, res) => {
     if (!req.session) {
         return res.status(200).json({ message: "logout berhasil" });
