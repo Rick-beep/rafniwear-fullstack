@@ -1,10 +1,20 @@
-const express = require("express")
-const router = express.Router()
+const jwt = require("jsonwebtoken");
 
+module.exports = function verifyToken(req, res, next){
+    const header = req.headers.authorization || "";
+    const [skema, token] = header.split(" ");
 
-router.get("/", (req, res) => {
-    res.json({status_verifyToken: "ok"})
-})
+    if (skema !== "Bearer" || !token){
+        return res.status(401).json({ message: "Token tidak ditemukan" });
+    }
 
-
-module.exports = router;
+    try {
+        req.user = jwt.verify(token, process.env.JWT_SECRET);
+        return next();
+    } catch (err) {
+        if (err.name === "TokenExpiredError"){
+            return res.status(401).json({ message: "Token kedaluwarsa" });
+        }
+        return res.status(401).json({ message: "Token tidak valid" });
+    }
+};
