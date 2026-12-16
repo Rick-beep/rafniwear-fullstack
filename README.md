@@ -2,9 +2,9 @@
 
 Akun uji
 
-Admin: admin@rafniwear (pass: admin123)
+Admin: admin@rafniwear.com (pass: admin123)
 
-user: user@rafniwear (pass: user123)
+user: user@rafniwear.com (pass: user123)
 
 
 
