@@ -9,10 +9,11 @@ export default function App() {
   const { pengguna, loading, logout } = useAuth();
   const navigate = useNavigate();
 
-  async function handleLogout() {
-    await logout();
-    navigate('/login');
-  }
+async function handleLogout() {
+  try { await logout(); }
+  catch { /* state sudah dibersihkan oleh context */ }
+  navigate('/login', { replace: true });
+}
 
   return (
     <>
